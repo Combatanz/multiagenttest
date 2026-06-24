@@ -1,0 +1,28 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets and runtime data
+.env
+.env.*
+!.env.example
+data/
+project/data/
+
+# Generated or legacy local artifacts
+=
+html_b64.txt
+app_integrated.py
+app_integrated_new.py
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
