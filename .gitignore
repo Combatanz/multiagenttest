@@ -1,26 +1,136 @@
 # Python caches
 __pycache__/
 *.py[cod]
+*.py[codz]
 *$py.class
+
+# C extensions
+*.so
 
 # Virtual environments
 .venv/
 venv/
 env/
+ENV/
+env.bak/
+venv.bak/
 
 # Local secrets and runtime data
 .env
 .env.*
 !.env.example
+.envrc
 data/
 project/data/
 project/server_*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py.cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Static analysis and type checkers
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# Documentation builds
+docs/_build/
+/site
+
+# Jupyter / IPython
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# Tool-specific state
+.pdm-python
+.pdm-build/
+.pixi/
+__pypackages__/
+.scrapy/
+.webassets-cache
+.pybuilder/
+target/
+.ropeproject
+.spyderproject
+.spyproject
+.abstra/
+marimo/_static/
+marimo/_lsp/
+__marimo__/
+.streamlit/secrets.toml
+
+# Runtime services
+celerybeat-schedule
+celerybeat.pid
+*.rdb
+*.aof
+*.pid
+mnesia/
+rabbitmq/
+rabbitmq-data/
+activemq-data/
+
+# Translations and generated parsed files
+*.mo
+*.pot
+*.sage.py
+cython_debug/
 
 # Generated or legacy local artifacts
 =
 html_b64.txt
 app_integrated.py
 app_integrated_new.py
+tempCodeRunnerFile.py
+
+# PyPI configuration
+.pypirc
 
 # OS/editor files
 .DS_Store
