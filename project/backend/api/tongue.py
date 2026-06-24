@@ -5,6 +5,7 @@
 """
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from agents import get_inquiry_agent
 
@@ -46,11 +47,18 @@ async def analyze_tongue(request: Request):
                 "report": ""
             }, status_code=400)
         
+        print(
+            f"[tongue] 收到舌面分析请求，图片base64长度={len(image_b64)}，开始调用 qwen3-vl:8b",
+            flush=True,
+        )
+
         # Vision Agent 分析舌面
-        result = agent.vision_agent.analyze_tongue(image_b64)
+        result = await run_in_threadpool(agent.vision_agent.analyze_tongue, image_b64)
+        print(f"[tongue] qwen3-vl:8b 返回状态={result.get('status')}", flush=True)
         
         if result.get("status") != "success":
             error_msg = result.get("error", "未知错误")
+            print(f"[tongue] 舌面分析失败：{error_msg}", flush=True)
             return JSONResponse({
                 "status": "error",
                 "error": f"舌面分析失败: {error_msg}",
@@ -63,11 +71,14 @@ async def analyze_tongue(request: Request):
             vision_payload["raw_response"] = result["raw_response"]
         
         # Synthesis Agent 生成报告
-        report = agent.synthesis_agent.generate_report(
-            inquiry_info={},
-            vision_report=vision_payload,
-            dialog_history=[],
+        print("[tongue] 开始调用 qwen3.5:9b 整理舌面报告", flush=True)
+        report = await run_in_threadpool(
+            agent.synthesis_agent.generate_report,
+            {},
+            vision_payload,
+            [],
         )
+        print(f"[tongue] qwen3.5:9b 报告长度={len(report or '')}", flush=True)
         
         if not report or report.strip() == "":
             return JSONResponse({

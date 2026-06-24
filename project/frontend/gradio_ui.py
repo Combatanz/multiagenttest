@@ -2,7 +2,7 @@
 """
 Gradio 管理后台 UI
 
-首页拆分为舌面测试、问诊测试、脉诊测试、整体测试、设备监管五个入口。
+首页拆分为舌面测试、问诊测试、脉诊测试、整体测试、设备观测五个入口。
 """
 import base64
 import io
@@ -727,10 +727,10 @@ def create_gradio_ui() -> gr.Blocks:
                 with gr.Column(visible=False) as device_page:
                     with gr.Row():
                         back_from_device = gr.Button("返回首页", scale=1)
-                        gr.HTML("<div class='sw-page-title'>设备监管</div>")
+                        gr.HTML("<div class='sw-page-title'>设备观测</div>")
                     gr.HTML("""
                     <div class="sw-card">
-                      <div style="font-size:1.1rem;font-weight:700;color:#8a5b10;">设备监管功能开发中</div>
+                      <div style="font-size:1.1rem;font-weight:700;color:#8a5b10;">设备观测功能开发中</div>
                       <div class="sw-muted" style="margin-top:8px;">当前先保留入口，后续可接入设备在线状态、采集记录、告警与维护信息。</div>
                     </div>
                     """)

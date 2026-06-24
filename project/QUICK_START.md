@@ -1,5 +1,7 @@
 # 蔡文姬项目重构完成 - 快速开始指南
 
+> 文档状态：参考资料。本文保留早期快速启动说明，部分代码规模或状态描述可能过期；当前项目事实和文档分类请优先查看 [../README.md](../README.md) 与 [../docs/README.md](../docs/README.md)。
+
 ## 📂 新项目位置
 ```
 g:\MultiagentTest\project\

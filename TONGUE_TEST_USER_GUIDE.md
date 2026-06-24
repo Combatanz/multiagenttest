@@ -1,5 +1,7 @@
 # 舌面测试使用指南
 
+> 文档状态：用户指南。本文可供舌面测试和演示人员参考；如启动方式、端口或模型配置与实际不一致，请以 [README.md](README.md) 与 [docs/OPERATIONS_GUIDE.md](docs/OPERATIONS_GUIDE.md) 为准。
+
 ## 快速开始
 
 ### 前提条件

@@ -1,0 +1,47 @@
+name: 持续集成
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r project/requirements.txt
+
+      - name: 编译项目
+        run: |
+          python -m compileall project
+
+      - name: 导入前置文件检查
+        run: |
+          python - <<'PY'
+          import pathlib
+          required = [
+              pathlib.Path("project/main.py"),
+              pathlib.Path("project/backend/api/health.py"),
+              pathlib.Path("project/agents/vision_agent.py"),
+              pathlib.Path("project/agents/inquiry_agent.py"),
+              pathlib.Path("project/agents/synthesis_agent.py"),
+          ]
+          missing = [str(p) for p in required if not p.exists()]
+          if missing:
+              raise SystemExit(f"缺少必需文件: {missing}")
+          print("导入前置文件检查通过")
+          PY

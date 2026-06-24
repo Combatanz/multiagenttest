@@ -115,7 +115,7 @@ def _patch_frontend_html(html: str) -> str:
   transition:opacity .35s ease, transform .35s ease;
 }
 #modeHome.hidden{opacity:0;pointer-events:none;transform:scale(.985);}
-.mode-shell{width:min(920px,100%);}
+.mode-shell{width:min(720px,100%);}
 .mode-seal{
   width:62px;height:62px;border:1.5px solid var(--gold-l);border-radius:50%;
   display:flex;align-items:center;justify-content:center;margin:0 auto 14px;
@@ -130,9 +130,9 @@ def _patch_frontend_html(html: str) -> str:
   margin:10px auto 28px;text-align:center;color:rgba(245,233,206,.52);
   font-family:'JetBrains Mono',monospace;font-size:.76rem;letter-spacing:.14em;
 }
-.mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
 .mode-card{
-  min-height:168px;border:1px solid rgba(212,164,85,.34);border-radius:18px;
+  min-height:150px;border:1px solid rgba(212,164,85,.34);border-radius:18px;
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));
   box-shadow:0 12px 38px rgba(0,0,0,.26);backdrop-filter:blur(8px);
   padding:18px 16px;text-align:left;color:#f5e9ce;cursor:pointer;
@@ -145,9 +145,11 @@ def _patch_frontend_html(html: str) -> str:
   display:flex;align-items:center;justify-content:center;color:var(--gold-l);
 }
 .mode-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-.mode-card h3{font-size:1.02rem;margin:2px 0 0;font-weight:700;}
-.mode-card p{font-size:.76rem;line-height:1.65;color:rgba(245,233,206,.58);margin:0;}
+.mode-card h3{font-size:1.08rem;margin:4px 0 0;font-weight:700;}
+.mode-card p{display:none;}
 .mode-card.primary{background:linear-gradient(180deg,rgba(212,164,85,.20),rgba(255,255,255,.045));}
+.mode-card.mode-wide{grid-column:1 / -1;min-height:118px;flex-direction:row;align-items:center;}
+.mode-card.mode-wide h3{margin:0;font-size:1.12rem;}
 .pulse-note{
   min-height:22px;margin-top:14px;text-align:center;color:rgba(245,233,206,.72);
   font-size:.82rem;
@@ -161,10 +163,8 @@ def _patch_frontend_html(html: str) -> str:
 .face-guide .fg-fill{fill:#d4a455;opacity:.10;stroke:#d4a455;stroke-width:4;}
 @media (max-width: 760px){
   .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .mode-card{min-height:148px;}
-}
-@media (min-width: 761px) and (max-width: 1120px){
-  .mode-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .mode-card{min-height:136px;}
+  .mode-card.mode-wide{min-height:104px;}
 }
 """
         html = html.replace("</style>", mode_css + "\n</style>")
@@ -196,9 +196,9 @@ def _patch_frontend_html(html: str) -> str:
         <h3>整体测试</h3>
         <p>按原完整流程：舌面拍照，再问答，最后综合整理。</p>
       </button>
-      <button class="mode-card" onclick="showDeviceNotice()">
+      <button class="mode-card mode-wide" onclick="showDeviceNotice()">
         <span class="mode-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><path d="M7 9h4M7 13h8"/></svg></span>
-        <h3>设备监管</h3>
+        <h3>设备观测</h3>
         <p>入口已保留，后续接入设备状态、采集记录与维护提醒。</p>
       </button>
     </div>
@@ -719,6 +719,91 @@ async function sendMsg() {
     html = html.replace(
         "  document.getElementById('p3Body').innerHTML = '';\n  goToPage(1);\n}\n</script>",
         "  document.getElementById('p3Body').innerHTML = '';\n  showModeHome();\n}\n</script>",
+    )
+
+    if "modelRole=null" not in html:
+        html = html.replace(
+            "async function ollamaChat(messages, imageB64=null, temp=0.35, maxTok=4096) {",
+            "async function ollamaChat(messages, imageB64=null, temp=0.35, maxTok=4096, modelRole=null) {",
+            1,
+        )
+        html = html.replace(
+            "  };\n\n  const base = getApiBase();",
+            "  };\n  if (modelRole) payload.model_role = modelRole;\n\n  const base = getApiBase();",
+            1,
+        )
+
+    if "async function postJson" not in html:
+        html = html.replace(
+            "async function generateTongueOnlyReport() {",
+            """function compressImageForModel(dataUrl, maxSide=960, quality=0.72) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => reject(new Error('图片压缩失败，请重新拍摄或上传。'));
+    img.src = dataUrl;
+  });
+}
+
+async function postJson(path, payload, timeoutMs=480000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const r = await fetch(`${getApiBase()}${path}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload),
+    signal: ctrl.signal
+  });
+  clearTimeout(timer);
+  const text = await r.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch(e) {
+    throw new Error(text || `HTTP ${r.status}`);
+  }
+  if (!r.ok || data.status === 'error') {
+    throw new Error(data.error || data.detail || `HTTP ${r.status}`);
+  }
+  return data;
+}
+
+async function generateTongueOnlyReport() {""",
+            1,
+        )
+
+    html = html.replace(
+        "  const report = await ollamaChat(buildTongueOnlyReportMsgs(), state.imageB64, 0.3, 4096);",
+        """  let report = '';
+  try {
+    const imageSource = state.imageDataUrl || `data:image/jpeg;base64,${state.imageB64}`;
+    const compactImage = await compressImageForModel(imageSource);
+    const btn = document.getElementById('btnProceed');
+    if (btn) btn.textContent = '正在调用本地模型…';
+    const data = await postJson('/api/tongue/analyze', {image_b64: compactImage});
+    report = data.report || data.result || data.message || '';
+    if (!report) report = '舌面观察已完成，但没有拿到可展示的报告内容，请重试一次。';
+  } catch (e) {
+    report = `❌ 舌面报告生成失败：${e.message || e}`;
+  }""",
+        1,
+    )
+
+    html = html.replace(
+        "const report = await ollamaChat(msgs, state.imageB64, 0.3, 4096);",
+        "const report = await ollamaChat(msgs, state.imageB64, 0.3, 4096, 'synthesis');",
+    )
+    html = html.replace(
+        "btn.textContent = '正在整理舌面报告…';",
+        "btn.textContent = '正在压缩图片…';",
     )
 
     return html

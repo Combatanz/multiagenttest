@@ -4,6 +4,7 @@
 """
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from backend.services import OllamaService
 from config.settings import MODELS, OLLAMA_URL
@@ -18,6 +19,8 @@ async def proxy_chat(request: Request):
     前端把 Ollama 请求发到这里，由服务端转发给本地 Ollama。
     """
     body = await request.json()
+    requested_role = body.pop("model_role", None) or body.pop("target_role", None)
+    requested_model = body.pop("target_model", None)
     body["stream"] = False  # 强制非流式
 
     messages = body.get("messages") or []
@@ -32,10 +35,23 @@ async def proxy_chat(request: Request):
     })
     body["messages"] = messages
     has_image = any(m.get("images") for m in messages if isinstance(m, dict))
-    body["model"] = MODELS["vision"]["name"] if has_image else MODELS["inquiry"]["name"]
+    model_key = None
+    if requested_role in MODELS:
+        model_key = requested_role
+        body["model"] = MODELS[requested_role]["name"]
+    elif requested_model:
+        body["model"] = str(requested_model)
+        for key, config in MODELS.items():
+            if config.get("name") == body["model"]:
+                model_key = key
+                break
+    else:
+        model_key = "vision" if has_image else "inquiry"
+        body["model"] = MODELS[model_key]["name"]
 
     model_name = body["model"]
-    model_key = "vision" if "vl" in model_name.lower() else "inquiry"
+    if model_key is None:
+        model_key = "vision" if "vl" in model_name.lower() else "inquiry"
     model_config = MODELS.get(model_key, MODELS["inquiry"])
     options = body.setdefault("options", {})
     options.setdefault("temperature", model_config["temperature"])
@@ -48,7 +64,9 @@ async def proxy_chat(request: Request):
     try:
         # 使用 requests 直接调用 Ollama
         import requests
-        resp = requests.post(
+        print(f"[chat] 调用 Ollama model={body.get('model')}", flush=True)
+        resp = await run_in_threadpool(
+            requests.post,
             OLLAMA_URL,
             json=body,
             timeout=600,

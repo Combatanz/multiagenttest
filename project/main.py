@@ -16,6 +16,7 @@
 import os
 import sys
 import shutil
+import socket
 from pathlib import Path
 
 # 添加项目根目录到 Python 路径
@@ -123,10 +124,28 @@ gradio_interface = create_gradio_ui()
 app = gr.mount_gradio_app(app, gradio_interface, path="/gradio", css=UI_CSS)
 print("✓ Gradio 管理后台已挂载")
 
+
+def find_available_port(start_port: int = 8000, max_tries: int = 20) -> int:
+    """返回可用端口。默认优先使用 8000，被占用时递增查找。"""
+    for port in range(start_port, start_port + max_tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                sock.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                continue
+    raise RuntimeError(f"端口 {start_port}-{start_port + max_tries - 1} 均被占用，请先关闭旧服务。")
+
 # ============================================================
 # 启动
 # ============================================================
 if __name__ == "__main__":
+    preferred_port = int(os.getenv("APP_PORT", "8000"))
+    app_port = find_available_port(preferred_port)
+    if app_port != preferred_port:
+        print(f"⚠ 端口 {preferred_port} 已被占用，自动改用 {app_port}")
+
     print(f"""
 ╔════════════════════════════════════════════════════════╗
 ║       蔡文姬 · 中医四诊仪 - 体质检测系统               ║
@@ -134,7 +153,8 @@ if __name__ == "__main__":
 ║                                                        ║
 ║  ✅ 首页布局已更新：2×2 田字格 + 长条形设备观测        ║
 ║                                                        ║
-║  📱 Gradio 管理后台：http://localhost:8000/gradio      ║
+║  🌐 iPad 前端：http://localhost:{app_port:<5}/             ║
+║  📱 Gradio 管理后台：http://localhost:{app_port:<5}/gradio ║
 ║  🌐 通过 Tunnel：Cloudflare Tunnel                     ║
 ║                                                        ║
 ║  按 Ctrl+C 停止服务                                    ║
@@ -145,6 +165,6 @@ if __name__ == "__main__":
     uvicorn.run(
         app,
         host="0.0.0.0",
-        port=8000,
+        port=app_port,
         log_level="info",
     )

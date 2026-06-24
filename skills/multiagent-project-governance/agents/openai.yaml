@@ -1,0 +1,4 @@
+interface:
+  display_name: "MultiAgent 项目治理"
+  short_description: "MultiAgent 架构、GitHub 协作与版本治理"
+  default_prompt: "使用 $multiagent-project-governance 指导本次 MultiAgent 项目变更，覆盖架构规则、GitHub 工作流和版本管理。"
